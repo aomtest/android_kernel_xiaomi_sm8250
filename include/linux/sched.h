@@ -565,11 +565,39 @@ struct sched_entity {
 	struct sched_avg		avg;
 #endif
 
+#if defined(CONFIG_SCHED_BORE) && !defined(__GENKSYMS__)
+	union {
+		struct {
+			u64			burst_time;
+			u8			prev_burst_penalty;
+			u8			curr_burst_penalty;
+			u8			burst_penalty;
+			u8			burst_score;
+			u8			child_burst;
+			u32			child_burst_cnt;
+			u64			child_burst_last_cached;
+		};
+		struct {
+			ANDROID_KABI_RESERVE(1);
+			ANDROID_KABI_RESERVE(2);
+			ANDROID_KABI_RESERVE(3);
+			ANDROID_KABI_RESERVE(4);
+		};
+	};
+#else
 	ANDROID_KABI_RESERVE(1);
 	ANDROID_KABI_RESERVE(2);
 	ANDROID_KABI_RESERVE(3);
 	ANDROID_KABI_RESERVE(4);
+#endif
 };
+
+#if defined(CONFIG_SCHED_BORE) && !defined(__GENKSYMS__)
+static inline void __bore_kabi_check(void)
+{
+	BUILD_BUG_ON(sizeof(((struct sched_entity *)0)->burst_time) + 24 > 32);
+}
+#endif
 
 struct sched_load {
 	unsigned long prev_load;
@@ -1000,6 +1028,9 @@ struct task_struct {
 #endif
 #ifdef CONFIG_MEMCG
 	unsigned			in_user_fault:1;
+#endif
+#if defined(CONFIG_LRU_GEN) && !defined(__GENKSYMS__)
+	unsigned			in_lru_fault:1;
 #endif
 #ifdef CONFIG_COMPAT_BRK
 	unsigned			brk_randomized:1;
