@@ -265,7 +265,7 @@ static inline bool lru_gen_add_page(struct lruvec *lruvec, struct page *page, bo
 
 static inline bool lru_gen_del_page(struct lruvec *lruvec, struct page *page, bool reclaiming)
 {
-	unsigned long flags;
+	unsigned long old_flags, new_flags, flags;
 	int gen = page_lru_gen(page);
 
 	if (gen < 0)
@@ -276,8 +276,12 @@ static inline bool lru_gen_del_page(struct lruvec *lruvec, struct page *page, bo
 
 	/* for page_migrate_flags() */
 	flags = !reclaiming && lru_gen_is_active(lruvec, gen) ? BIT(PG_active) : 0;
-	flags = set_mask_bits(&page->flags, LRU_GEN_MASK, flags);
-	gen = ((flags & LRU_GEN_MASK) >> LRU_GEN_PGOFF) - 1;
+	do {
+		old_flags = READ_ONCE(page->flags);
+		new_flags = (old_flags & ~LRU_GEN_MASK) | flags;
+	} while (cmpxchg(&page->flags, old_flags, new_flags) != old_flags);
+
+	gen = ((old_flags & LRU_GEN_MASK) >> LRU_GEN_PGOFF) - 1;
 
 	lru_gen_update_size(lruvec, page, gen, -1);
 	list_del(&page->lru);
