@@ -353,6 +353,20 @@ def run_headers_install(verbose, gen_dir, headers_install, unifdef, prefix, h):
     print('error: run_headers_install: cmd %s failed %d' % (cmd, result))
     return False
 
+  # Bionic has its own POSIX struct sigaction; keep the kernel ABI tag distinct.
+  rel_header = h[len(prefix):]
+  if rel_header == 'asm-generic/signal.h' or (rel_header == 'asm/signal.h' and '/arch/arm/include/uapi/' in h):
+    with open(out_h, 'r') as f:
+      content = f.read()
+    old_tag = 'struct sigaction {'
+    new_tag = 'struct __kernel_sigaction {'
+    if content.count(old_tag) == 1 and content.count(new_tag) == 0:
+      with open(out_h, 'w') as f:
+        f.write(content.replace(old_tag, new_tag, 1))
+    elif content.count(old_tag) != 0 or content.count(new_tag) != 1:
+      print('error: ambiguous kernel sigaction tag in %s' % out_h)
+      return False
+
   return True
 
 
