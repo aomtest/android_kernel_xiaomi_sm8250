@@ -537,6 +537,13 @@ def gen_blueprints(
   if header_arch == "arm64":
     exclude_srcs = ['linux/a.out.h', 'linux/kvm_para.h']
 
+  exclude_srcs.extend([
+      'techpack/camera/include/uapi/**/*.h',
+      'techpack/camera-bengal/include/uapi/**/*.h',
+      'techpack/camera-xiaomi/include/uapi/**/*.h',
+      'techpack/camera-xiaomi-tablet/include/uapi/**/*.h',
+  ])
+
   # Scan the arch_asm_kbuild file for files that need to be generated and those
   # that are generic (i.e., need to be wrapped).
 
@@ -576,13 +583,16 @@ def gen_blueprints(
     f.write('    "%s",\n' % generic_src)
     f.write('    "%s",\n' % arch_src)
     f.write('    "%s",\n' % techpack_src)
+    f.write('    "drivers/staging/android/uapi/ion.h",\n')
+    f.write('    "drivers/staging/android/uapi/msm_ion.h",\n')
     f.write(']\n')
     f.write('\n')
 
     if exclude_srcs:
       f.write('gen_headers_exclude_srcs_%s = [\n' % header_arch)
       for h in exclude_srcs:
-        f.write('    "%s",\n' % os.path.join(generic_prefix, h))
+        path = h if h.startswith('techpack/') else os.path.join(generic_prefix, h)
+        f.write('    "%s",\n' % path)
       f.write(']\n')
       f.write('\n')
 
